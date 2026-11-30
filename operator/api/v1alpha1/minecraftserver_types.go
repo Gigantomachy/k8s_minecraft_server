@@ -17,6 +17,8 @@ limitations under the License.
 package v1alpha1
 
 import (
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
@@ -26,14 +28,120 @@ import (
 
 // MinecraftServerSpec defines the desired state of MinecraftServer
 type MinecraftServerSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-	// The following markers will use OpenAPI v3 schema to validate the value
-	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
+	// ---- Server ----
 
-	// foo is an example field of MinecraftServer. Edit minecraftserver_types.go to remove/update
+	// eula must be true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA).
+	// +kubebuilder:validation:XValidation:rule="self == true",message="you must accept the Minecraft EULA"
+	// +required
+	EULA bool `json:"eula"`
+
+	// version is the Minecraft Java Edition version to run, e.g. "26.3".
+	// LATEST means the newest release.
+	// +kubebuilder:default="LATEST"
 	// +optional
-	Foo *string `json:"foo,omitempty"`
+	Version string `json:"version,omitempty"`
+
+	// image is the container image to run. It picks the right Java version
+	// for the Minecraft version automatically.
+	// +kubebuilder:default="itzg/minecraft-server:latest"
+	// +optional
+	Image string `json:"image,omitempty"`
+
+	// paused stops the server (scales it to zero) without deleting the world.
+	// +optional
+	Paused bool `json:"paused,omitempty"`
+
+	// memory is the Java heap size, e.g. "2G" or "1536M".
+	// +kubebuilder:validation:Pattern=`^[0-9]+[MG]$`
+	// +kubebuilder:default="2G"
+	// +optional
+	Memory string `json:"memory,omitempty"`
+
+	// resources overrides the container's CPU and memory requests/limits.
+	// If not set, they are derived from memory.
+	// +optional
+	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
+
+	// ---- Players ----
+
+	// whitelist lists the Minecraft usernames allowed to join.
+	// The whitelist is always enforced; an empty list means nobody can join.
+	// +listType=set
+	// +optional
+	Whitelist []string `json:"whitelist,omitempty"`
+
+	// ops lists the usernames with operator (admin) permissions.
+	// +listType=set
+	// +optional
+	Ops []string `json:"ops,omitempty"`
+
+	// maxPlayers is the maximum number of players online at once.
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=100
+	// +kubebuilder:default=10
+	// +optional
+	MaxPlayers int32 `json:"maxPlayers,omitempty"`
+
+	// ---- Gameplay ----
+
+	// motd is the message shown in the multiplayer server list.
+	// +kubebuilder:validation:MaxLength=128
+	// +optional
+	MOTD string `json:"motd,omitempty"`
+
+	// difficulty of the world.
+	// +kubebuilder:validation:Enum=peaceful;easy;normal;hard
+	// +kubebuilder:default=normal
+	// +optional
+	Difficulty string `json:"difficulty,omitempty"`
+
+	// gameMode for players joining for the first time.
+	// +kubebuilder:validation:Enum=survival;creative;adventure;spectator
+	// +kubebuilder:default=survival
+	// +optional
+	GameMode string `json:"gameMode,omitempty"`
+
+	// extraEnv passes extra environment variables to the itzg/minecraft-server
+	// container, for settings not modeled above (e.g. VIEW_DISTANCE, SEED).
+	// +listType=map
+	// +listMapKey=name
+	// +optional
+	ExtraEnv []corev1.EnvVar `json:"extraEnv,omitempty"`
+
+	// ---- Storage ----
+
+	// storageSize is the size of the volume holding the world.
+	// +kubebuilder:default="10Gi"
+	// +optional
+	StorageSize resource.Quantity `json:"storageSize,omitzero"`
+
+	// storageClassName for the world volume.
+	// If not set, the cluster's default StorageClass is used.
+	// +optional
+	StorageClassName *string `json:"storageClassName,omitempty"`
+
+	// ---- Networking ----
+
+	// service controls how the server is exposed.
+	// +kubebuilder:default={}
+	// +optional
+	Service ServiceSpec `json:"service,omitzero"`
+}
+
+// ServiceSpec controls the Service in front of the Minecraft server.
+type ServiceSpec struct {
+	// type of the Service. On a single-node k3s cluster, LoadBalancer
+	// exposes port 25565 directly on the node.
+	// +kubebuilder:validation:Enum=ClusterIP;NodePort;LoadBalancer
+	// +kubebuilder:default=ClusterIP
+	// +optional
+	Type corev1.ServiceType `json:"type,omitempty"`
+
+	// nodePort to use when type is NodePort. Picked automatically if not set.
+	// +kubebuilder:validation:Minimum=30000
+	// +kubebuilder:validation:Maximum=32767
+	// +optional
+	NodePort int32 `json:"nodePort,omitempty"`
 }
 
 // MinecraftServerStatus defines the observed state of MinecraftServer.
