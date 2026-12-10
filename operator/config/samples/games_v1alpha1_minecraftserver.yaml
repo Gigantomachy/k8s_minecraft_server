@@ -6,5 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: minecraftserver-sample
 spec:
-  # TODO(user): Add fields here
   eula: true
+  memory: 1G
+  whitelist: [INSERT NAMES HERE]
+  ops: [INSERT NAMES HERE]
