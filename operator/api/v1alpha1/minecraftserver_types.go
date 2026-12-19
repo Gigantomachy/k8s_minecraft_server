@@ -144,6 +144,13 @@ type ServiceSpec struct {
 	NodePort int32 `json:"nodePort,omitempty"`
 }
 
+const (
+	// ConditionAvailable is True when the server is running and accepting players.
+	ConditionAvailable = "Available"
+	// ConditionDegraded is True when something is broken that needs a human to fix it.
+	ConditionDegraded = "Degraded"
+)
+
 // MinecraftServerStatus defines the observed state of MinecraftServer.
 type MinecraftServerStatus struct {
 	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
@@ -159,7 +166,19 @@ type MinecraftServerStatus struct {
 	// - "Available": the resource is fully functional
 	// - "Progressing": the resource is being created or updated
 	// - "Degraded": the resource failed to reach or maintain its desired state
-	//
+
+	// observedGeneration is the spec generation the controller last acted on.
+	// +optional
+	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// readyReplicas is 1 when the server is up and accepting players.
+	// +optional
+	ReadyReplicas int32 `json:"readyReplicas,omitempty"`
+
+	// endpoint is the address players connect to.
+	// +optional
+	Endpoint string `json:"endpoint,omitempty"`
+
 	// The status of each condition is one of True, False, or Unknown.
 	// +listType=map
 	// +listMapKey=type
@@ -169,6 +188,12 @@ type MinecraftServerStatus struct {
 
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:resource:shortName=mc
+// +kubebuilder:printcolumn:name="Available",type=string,JSONPath=`.status.conditions[?(@.type=="Available")].status`
+// +kubebuilder:printcolumn:name="Reason",type=string,JSONPath=`.status.conditions[?(@.type=="Available")].reason`
+// +kubebuilder:printcolumn:name="Version",type=string,JSONPath=`.spec.version`
+// +kubebuilder:printcolumn:name="Endpoint",type=string,JSONPath=`.status.endpoint`
+// +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 
 // MinecraftServer is the Schema for the minecraftservers API
 type MinecraftServer struct {

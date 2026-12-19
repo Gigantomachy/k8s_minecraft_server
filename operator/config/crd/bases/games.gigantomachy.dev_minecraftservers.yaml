@@ -11,10 +11,28 @@ spec:
     kind: MinecraftServer
     listKind: MinecraftServerList
     plural: minecraftservers
+    shortNames:
+    - mc
     singular: minecraftserver
   scope: Namespaced
   versions:
-  - name: v1alpha1
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=="Available")].status
+      name: Available
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Available")].reason
+      name: Reason
+      type: string
+    - jsonPath: .spec.version
+      name: Version
+      type: string
+    - jsonPath: .status.endpoint
+      name: Endpoint
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
     schema:
       openAPIV3Schema:
         description: MinecraftServer is the Schema for the minecraftservers API
@@ -377,16 +395,8 @@ spec:
             description: status defines the observed state of MinecraftServer
             properties:
               conditions:
-                description: |-
-                  conditions represent the current state of the MinecraftServer resource.
-                  Each condition has a unique type and reflects the status of a specific aspect of the resource.
-
-                  Standard condition types include:
-                  - "Available": the resource is fully functional
-                  - "Progressing": the resource is being created or updated
-                  - "Degraded": the resource failed to reach or maintain its desired state
-
-                  The status of each condition is one of True, False, or Unknown.
+                description: The status of each condition is one of True, False, or
+                  Unknown.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -445,6 +455,19 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              endpoint:
+                description: endpoint is the address players connect to.
+                type: string
+              observedGeneration:
+                description: observedGeneration is the spec generation the controller
+                  last acted on.
+                format: int64
+                type: integer
+              readyReplicas:
+                description: readyReplicas is 1 when the server is up and accepting
+                  players.
+                format: int32
+                type: integer
             type: object
         required:
         - spec
